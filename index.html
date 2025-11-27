@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>戀愛加密學：傳情大作戰</title>
+    
+    <!-- 1. 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. 載入 Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 3. Tailwind 設定 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Helvetica', 'Arial', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-short': 'bounce-short 1s infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'wave': 'wave 8s linear infinite',
+                        'flow': 'flow 20s linear infinite',
+                    },
+                    keyframes: {
+                        'bounce-short': {
+                            '0%, 100%': { transform: 'translateY(-5%)', animationTimingFunction: 'cubic-bezier(0.8, 0, 1, 1)' },
+                            '50%': { transform: 'translateY(0)', animationTimingFunction: 'cubic-bezier(0, 0, 0.2, 1)' },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        'wave': {
+                            '0%': { backgroundPosition: '0 0' },
+                            '100%': { backgroundPosition: '40px 0' },
+                        },
+                        'flow': {
+                            '0%': { backgroundPosition: '0 0' },
+                            '100%': { backgroundPosition: '100% 0' },
+                        }
+                    },
+                    colors: {
+                        grass: '#d4eac8',
+                        water: '#a5d8d6',
+                        bridge: '#e2d5bc',
+                        bridgeDark: '#c7b299',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        
+        /* 優化河流紋理 */
+        .river-texture {
+            background: linear-gradient(45deg, #a5d8d6 25%, #9ad0ce 25%, #9ad0ce 50%, #a5d8d6 50%, #a5d8d6 75%, #9ad0ce 75%, #9ad0ce 100%);
+            background-size: 40px 40px;
+        }
+
+        /* 優化木橋紋理 */
+        .wood-texture {
+            background-color: #e2d5bc;
+            background-image: 
+                linear-gradient(90deg, rgba(0,0,0,0.05) 50%, transparent 50%),
+                linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 20px 100%, 100% 20px;
+        }
+
+        body {
+            overscroll-behavior: none;
+            background-color: #f0fdf4; /* 頁面背景色與草地相近 */
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef } from 'https://esm.sh/react@18.2.0';
+        import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+        import { Heart, Lock, Unlock, Key, Send, AlertTriangle, RefreshCw, MessageCircle, Package, User, ShieldAlert } from 'https://esm.sh/lucide-react@0.263.1';
+
+        const LoveEncryptionGame = () => {
+            const [gameState, setGameState] = useState('start');
+            const [dialogue, setDialogue] = useState('');
+            const [badGuyVisible, setBadGuyVisible] = useState(false);
+            const [boxState, setBoxState] = useState('none'); 
+            const [isAnimating, setIsAnimating] = useState(false);
+            const [hasTriedKey, setHasTriedKey] = useState(false);
+            const scrollRef = useRef(null);
+
+            // 進度計算
+            const getProgress = () => {
+                const stages = ['start', 'choice_method', 'ask_box_phase', 'has_box', 'locking_phase', 'sending_secure', 'success'];
+                const index = stages.indexOf(gameState);
+                if (index === -1) return 10;
+                return ((index + 1) / stages.length) * 100;
+            };
+
+            // 初始化劇情
+            useEffect(() => {
+                if (gameState === 'start') {
+                    setDialogue('你站在河的這一邊，喜歡的女生 Alice 在對岸。你想把寫了一整晚的情書交給她，但是這座橋很不安全...');
+                }
+            }, [gameState]);
+
+            // 自動滾動
+            useEffect(() => {
+                if (scrollRef.current) {
+                    scrollRef.current.scrollTop = 0;
+                }
+            }, [gameState, dialogue]);
+
+            const resetGame = () => {
+                setGameState('start');
+                setBadGuyVisible(false);
+                setBoxState('none');
+                setDialogue('');
+                setIsAnimating(false);
+                setHasTriedKey(false);
+            };
+
+            const handleChoice = (choice) => {
+                if (isAnimating) return;
+
+                switch (choice) {
+                case 'shout':
+                    setGameState('fail_shout');
+                    setDialogue('你深吸一口氣大喊：「Alice 我喜歡妳！！！」...結果路邊的大嬸都聽到了，Alice 尷尬地摀住臉跑掉了。 (通訊過於公開，缺乏隱私)');
+                    break;
+                    
+                case 'throw_letter':
+                    setBadGuyVisible(true);
+                    setIsAnimating(true);
+                    setDialogue('你用力把情書丟過去！');
+                    setTimeout(() => {
+                    setGameState('fail_intercept');
+                    setDialogue('Eve 突然從橋中間跳出來，一把抓走了情書！「嘿嘿，原來你喜歡這種型的啊，我要貼到網路上！」(明文傳輸被攔截)');
+                    setIsAnimating(false);
+                    }, 1500);
+                    break;
+
+                case 'ask_key':
+                    setHasTriedKey(true);
+                    setDialogue('Alice 困惑地看著你：「把我的鑰匙給你？不行啦，鑰匙只有一把，給了你如果弄丟怎麼辦？而且傳遞鑰匙的過程也可能被搶走啊！」(觀念修正：私鑰絕對不能透過網路傳輸)');
+                    break;
+
+                case 'ask_box':
+                    setGameState('ask_box_phase');
+                    setIsAnimating(true);
+                    setBoxState('floating');
+                    setDialogue('你靈機一動：「Alice！能不能丟一個妳的空盒子過來？」Alice 雖然不解，但還是從包包拿出一個帶鎖扣的可愛盒子丟了過來。 (成功獲取公鑰)');
+                    setTimeout(() => {
+                    setBoxState('with_hero');
+                    setGameState('has_box');
+                    setDialogue('你接到了 Alice 的盒子。這是一個「未上鎖」的盒子，任何人都可以把東西放進去，但一旦扣上，就只有 Alice 的鑰匙能打開。');
+                    setIsAnimating(false);
+                    }, 2000);
+                    break;
+
+                case 'put_letter_and_lock':
+                    setBoxState('locked');
+                    setGameState('locking_phase');
+                    setDialogue('你把情書小心翼翼地放入盒子，然後用力扣上鎖扣。「喀擦！」盒子鎖死了。現在連你自己也打不開了。 (加密完成)');
+                    break;
+
+                case 'throw_box':
+                    setBadGuyVisible(true);
+                    setIsAnimating(true);
+                    setBoxState('floating_back'); // 盒子飛向中間
+                    
+                    if (gameState === 'has_box') {
+                        // 失敗：盒子沒鎖
+                        setDialogue('你直接把沒鎖的盒子丟回去！Eve 跳出來接住了盒子...');
+                        setTimeout(() => {
+                            setGameState('fail_unlock');
+                            setDialogue('Eve 發現盒子沒鎖，大笑著打開了它：「太天真了！以為裝在盒子裡我就看不到了嗎？」(失敗：資料未加密)');
+                            setIsAnimating(false);
+                        }, 2000);
+                    } else if (gameState === 'locking_phase') {
+                        // 成功：盒子已鎖
+                        setGameState('sending_secure');
+                        setDialogue('你再次用力把盒子丟向對岸！壞蛋 Eve 再次跳了出來！');
+                        
+                        setTimeout(() => {
+                            setDialogue('Eve 抓住了盒子，拼命想打開，但是盒子堅固無比。「可惡！這什麼鬼東西，打不開！」Eve 生氣地把盒子丟到對岸。 (中間人攻擊失敗)');
+                            setTimeout(() => {
+                                setBoxState('with_princess');
+                                setGameState('success');
+                                setBadGuyVisible(false);
+                                setIsAnimating(false);
+                            }, 3500);
+                        }, 2000);
+                    }
+                    break;
+                    
+                default:
+                    break;
+                }
+            };
+
+            const OptionButton = ({ onClick, children, icon: Icon, disabled = false, isAction = false }) => (
+                <button
+                onClick={onClick}
+                disabled={isAnimating || disabled}
+                className={`w-full rounded-xl px-4 py-4 mb-3 flex items-center gap-3 transition-all transform shadow-sm border-2
+                    ${(isAnimating || disabled) 
+                        ? 'opacity-50 cursor-not-allowed grayscale bg-gray-100 border-gray-200 text-gray-400' 
+                        : 'active:scale-95 bg-orange-50 hover:bg-orange-100 text-stone-700 border-orange-200'}
+                    ${isAction ? 'bg-orange-500 hover:bg-orange-600 text-white border-orange-600 shadow-orange-200' : ''}
+                `}
+                >
+                <div className={`p-2 rounded-full shadow-sm 
+                    ${isAction ? 'bg-white/20 text-white' : (disabled ? 'bg-gray-200 text-gray-500' : 'bg-white text-orange-500')}
+                `}>
+                    {Icon ? <Icon size={20} /> : <MessageCircle size={20} />}
+                </div>
+                <span className={`font-bold text-left text-sm sm:text-base ${isAction ? 'text-white' : ''}`}>{children}</span>
+                </button>
+            );
+
+            return (
+                <div className="min-h-screen bg-[#FDF6E3] font-sans text-stone-800 flex flex-col items-center justify-center p-0 sm:p-4 selection:bg-orange-200 overflow-hidden">
+                
+                {/* 容器調整：
+                  - 改用 flex flex-col 確保上下分層
+                  - h-screen 佔滿全螢幕
+                */}
+                <div className="w-full h-screen sm:h-[90vh] sm:max-h-[850px] sm:max-w-md bg-white sm:rounded-[32px] shadow-2xl overflow-hidden border-0 sm:border-8 border-white relative flex flex-col">
+                    
+                    {/* 進度條 */}
+                    <div className="absolute top-0 left-0 w-full h-1.5 bg-gray-100 z-50">
+                        <div 
+                            className="h-full bg-orange-400 transition-all duration-1000 ease-out"
+                            style={{ width: `${getProgress()}%` }}
+                        />
+                    </div>
+
+                    {/* === 1. 遊戲場景區域 (Game View) === 
+                      使用 flex-1 讓它自動佔據「控制面板以外」的所有空間。
+                      relative 讓內部的 absolute 背景可以對齊這個區域，而不是整個螢幕。
+                    */}
+                    <div className="flex-1 relative w-full overflow-hidden flex flex-col">
+                        
+                        {/* 背景層 (現在只會填滿遊戲場景區域) */}
+                        <div className="absolute inset-0 z-0 pointer-events-none flex flex-col">
+                            {/* 上岸 (Alice) */}
+                            <div className="h-1/4 bg-grass relative border-b-4 border-[#add89d]">
+                                <div className="absolute bottom-4 left-4 text-3xl opacity-60">🌳</div>
+                                <div className="absolute top-4 right-8 text-2xl opacity-40">🌲</div>
+                            </div>
+                            {/* 河流與橋 */}
+                            <div className="h-2/4 relative flex justify-center river-texture animate-flow">
+                                <div className="w-24 h-full wood-texture border-x-4 border-bridgeDark shadow-xl flex flex-col items-center relative z-10">
+                                    {[...Array(8)].map((_, i) => (
+                                        <div key={i} className="w-full h-1 bg-black/5 mt-8"></div>
+                                    ))}
+                                </div>
+                                <div className="absolute left-10 top-1/3 text-white/40 text-xl animate-bounce">~~~~</div>
+                                <div className="absolute right-10 bottom-1/3 text-white/40 text-xl animate-bounce delay-75">~~~~</div>
+                            </div>
+                            {/* 下岸 (You) */}
+                            <div className="h-1/4 bg-grass relative border-t-4 border-[#add89d]">
+                                 <div className="absolute top-4 right-6 text-3xl opacity-60">🌿</div>
+                                 <div className="absolute bottom-8 left-8 text-2xl opacity-40">🌾</div>
+                            </div>
+                        </div>
+
+                        {/* 角色與互動層 (對應背景的高度比例) */}
+                        <div className="absolute inset-0 z-10 flex flex-col">
+                            {/* Alice 區 */}
+                            <div className="h-1/4 flex items-end justify-center pb-2 relative">
+                                <div className={`transition-all duration-700 flex flex-col items-center z-20 ${gameState === 'fail_shout' ? 'opacity-0 translate-x-20' : ''}`}>
+                                    <div className="w-20 h-20 bg-pink-50 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-4xl relative">
+                                        👧
+                                        {gameState === 'success' && <div className="absolute -top-2 -right-2 animate-bounce text-2xl">❤️</div>}
+                                    </div>
+                                    <div className="bg-white/90 px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-500 mt-1 shadow-sm">Alice</div>
+                                </div>
+                            </div>
+
+                            {/* 河流/橋/Eve 區 */}
+                            <div className="h-2/4 relative w-full perspective-1000">
+                                 <div className={`absolute inset-0 flex items-center justify-center transition-all duration-500 z-20
+                                    ${badGuyVisible ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}
+                                 `}>
+                                    <div className="flex flex-col items-center animate-bounce-short">
+                                        <div className="w-16 h-16 bg-stone-800 rounded-full border-4 border-stone-600 shadow-xl flex items-center justify-center text-3xl text-white">
+                                            🦹
+                                        </div>
+                                        <div className="bg-black text-white px-2 py-0.5 text-[10px] font-bold rounded mt-1 shadow-lg">Eve</div>
+                                    </div>
+                                 </div>
+
+                                 <div className="absolute inset-0 flex justify-center">
+                                    {/* 物品動畫 (調整 top 位置以適應新的容器高度) */}
+                                    {gameState === 'fail_intercept' && (
+                                        <div className="absolute top-1/2 animate-ping text-4xl z-30">💌</div>
+                                    )}
+                                    {/* 新增: 未加密失敗時的動畫，讓盒子顯示為打開狀態(示意) */}
+                                    {gameState === 'fail_unlock' && (
+                                        <div className="absolute top-1/2 animate-ping text-4xl z-30">🔓</div>
+                                    )}
+                                    {(boxState !== 'none') && (
+                                        <div className={`
+                                            transition-all duration-1000 absolute text-5xl z-30 drop-shadow-xl
+                                            ${boxState === 'floating' ? 'top-[10%] animate-float' : ''}
+                                            ${boxState === 'with_hero' ? 'top-[80%] scale-110' : ''}
+                                            ${boxState === 'locked' ? 'top-[80%] scale-110' : ''}
+                                            ${boxState === 'floating_back' ? 'top-[10%] rotate-12 scale-75' : ''}
+                                            ${boxState === 'with_princess' ? 'top-[-10%] scale-50 opacity-0' : ''} 
+                                        `}>
+                                            {boxState === 'locked' || (boxState === 'floating_back' && gameState !== 'fail_unlock' && gameState !== 'has_box') || boxState === 'with_princess' 
+                                            ? '📦🔒' 
+                                            : '📦'}
+                                        </div>
+                                    )}
+                                 </div>
+                            </div>
+
+                            {/* 主角 You 區 */}
+                            <div className="h-1/4 flex items-start justify-center pt-2 relative">
+                                <div className="flex flex-col items-center z-20">
+                                    <div className="w-20 h-20 bg-blue-50 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-4xl">
+                                        🧑
+                                    </div>
+                                    <div className="bg-white/90 px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-500 mt-1 shadow-sm">You</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* === 2. 下方控制面板 (Control Panel) ===
+                      - 取消 absolute，改為 flex 佈局的一部分。
+                      - 設定高度 h-[45%]，確保它有足夠空間，且不會覆蓋到上方的遊戲場景。
+                      - 加入 backdrop-blur (毛玻璃) 增加質感。
+                    */}
+                    <div 
+                        className="h-[45%] min-h-[320px] bg-white/80 backdrop-blur-md rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-40 flex flex-col border-t border-white/50 relative"
+                    >
+                        {/* 裝飾性把手 */}
+                        <div className="w-full flex justify-center pt-3 pb-1 flex-shrink-0">
+                            <div className="w-12 h-1.5 bg-stone-300/50 rounded-full"></div>
+                        </div>
+
+                        {/* 內容區 (可滾動) */}
+                        <div className="p-6 pt-2 overflow-y-auto custom-scrollbar flex-1" ref={scrollRef}>
+                            <div className="mb-6">
+                                <h3 className="text-orange-500 font-bold text-xs sm:text-sm mb-2 uppercase tracking-wider flex items-center gap-2">
+                                    {isAnimating ? <RefreshCw className="animate-spin w-3 h-3"/> : <MessageCircle className="w-4 h-4"/>}
+                                    {gameState === 'start' ? '任務目標' : '劇情'}
+                                </h3>
+                                <p className="text-stone-700 leading-relaxed text-sm sm:text-base font-medium bg-orange-50/50 p-3 rounded-xl border border-orange-100/50">
+                                    {dialogue}
+                                </p>
+                            </div>
+
+                            <div className="space-y-2 pb-4">
+                                {gameState === 'start' && (
+                                    <div className="animate-fade-in">
+                                        <OptionButton onClick={() => setGameState('choice_method')} icon={User} isAction={true}>
+                                            開始傳送情書
+                                        </OptionButton>
+                                    </div>
+                                )}
+
+                                {gameState === 'choice_method' && (
+                                    <div className="animate-fade-in space-y-3">
+                                        <p className="text-xs text-center text-stone-400 font-bold mb-2">請選擇傳輸方式</p>
+                                        <OptionButton onClick={() => handleChoice('shout')} icon={AlertTriangle}>
+                                            大聲喊出來：「我喜歡妳！」
+                                        </OptionButton>
+                                        <OptionButton onClick={() => handleChoice('throw_letter')} icon={Send}>
+                                            直接把情書丟過去
+                                        </OptionButton>
+                                        <OptionButton 
+                                            onClick={() => handleChoice('ask_key')} 
+                                            icon={Key} 
+                                            disabled={hasTriedKey}
+                                        >
+                                            {hasTriedKey ? 'Alice 拒絕給鑰匙' : '請她把家裡的鑰匙丟過來'}
+                                        </OptionButton>
+                                        <OptionButton onClick={() => handleChoice('ask_box')} icon={Package}>
+                                            請她丟一個空盒子過來
+                                        </OptionButton>
+                                    </div>
+                                )}
+
+                                {gameState === 'has_box' && (
+                                    <div className="animate-fade-in space-y-3">
+                                        <div className="flex items-center justify-center gap-2 mb-2">
+                                            <span className="text-xs font-bold text-stone-400">物品欄：</span>
+                                            <span className="bg-stone-100 px-2 py-1 rounded text-xs">🔓 空盒子</span>
+                                            <span className="bg-stone-100 px-2 py-1 rounded text-xs">💌 情書</span>
+                                        </div>
+                                        <OptionButton onClick={() => handleChoice('throw_box')} icon={Send}>
+                                            直接把盒子丟回去 (沒鎖)
+                                        </OptionButton>
+                                        <OptionButton onClick={() => handleChoice('put_letter_and_lock')} icon={Lock}>
+                                            放入情書並「上鎖」
+                                        </OptionButton>
+                                    </div>
+                                )}
+
+                                {gameState === 'locking_phase' && (
+                                    <div className="animate-fade-in space-y-3">
+                                        <div className="flex items-center justify-center gap-2 mb-2">
+                                            <span className="text-xs font-bold text-stone-400">狀態：</span>
+                                            <span className="bg-orange-100 text-orange-600 px-2 py-1 rounded text-xs font-bold flex items-center gap-1">
+                                                <Lock size={12}/> 已加密
+                                            </span>
+                                        </div>
+                                        <OptionButton onClick={() => handleChoice('throw_box')} icon={Send} isAction={true}>
+                                            用力丟給 Alice！
+                                        </OptionButton>
+                                    </div>
+                                )}
+
+                                {(gameState === 'fail_shout' || gameState === 'fail_intercept' || gameState === 'fail_unlock' || gameState === 'success') && (
+                                    <div className="mt-2 animate-fade-in">
+                                        {gameState === 'success' && (
+                                            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 mb-4 text-sm text-emerald-800 flex gap-3">
+                                                <ShieldAlert className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                                                <div>
+                                                    <strong className="block mb-1">🎉 完美結局</strong>
+                                                    你運用了「非對稱加密」原理。
+                                                    <ul className="list-disc list-inside mt-2 text-xs opacity-80 space-y-1">
+                                                        <li><strong>盒子 (公鑰)</strong>：公開傳輸沒關係。</li>
+                                                        <li><strong>鑰匙 (私鑰)</strong>：Alice 一直保管在身邊。</li>
+                                                        <li><strong>上鎖</strong>：確保只有擁有鑰匙的人能看。</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <button 
+                                            onClick={resetGame}
+                                            className={`w-full text-white rounded-xl py-4 font-bold transition-all shadow-lg flex items-center justify-center gap-2 active:scale-95
+                                            ${gameState === 'success' ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-200' : 'bg-stone-700 hover:bg-stone-800 shadow-stone-300'}
+                                            `}
+                                        >
+                                            <RefreshCw size={18} />
+                                            {gameState === 'success' ? '再玩一次' : '不氣餒，換個方法'}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {/* Footer */}
+                <div className="mt-4 text-stone-400 text-[10px] font-medium tracking-widest uppercase hidden sm:block">
+                    Love & Cryptography • Educational Game
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<LoveEncryptionGame />);
+    </script>
+</body>
+</html>
